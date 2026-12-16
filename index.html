@@ -18,6 +18,11 @@
     .company{display:grid;grid-template-columns:1fr 1fr;gap:18px}.small{color:var(--muted);font-size:14px}
     footer{padding:38px 0 52px;color:var(--muted);border-top:1px solid var(--line)}footer a{margin-right:18px}
     @media(max-width:760px){.grid,.company{grid-template-columns:1fr}.nav{display:none}.hero{padding-top:72px}}
+
+    .test-checkout{margin-top:24px;max-width:720px}
+    .test-checkout button{font:inherit;font-weight:700;background:#4da3ff;color:#08111f;padding:12px 20px;border:0;border-radius:9px;cursor:pointer}
+    .test-checkout button:disabled{opacity:.6;cursor:not-allowed}
+    .test-checkout .small{font-size:14px;margin:12px 0}
   </style>
 </head>
 <body>
@@ -28,6 +33,13 @@
     <h1>PIG<br>Personal Information Guard</h1>
     <p>Windows PC에서 개인정보가 포함된 파일을 찾아내고, 필요한 파일은 암호화 보관하며, 불필요한 개인정보 파일은 사용자의 선택에 따라 관리할 수 있도록 돕는 로컬 중심 개인정보 보호 소프트웨어입니다.</p>
     <span class="badge">PIG 1.0 · Windows</span>
+    <div id="test-checkout" class="card test-checkout" hidden>
+      <h3>PIG Direct · Sandbox 결제 시험</h3>
+      <p>월 US$9 · PC 1대</p>
+      <p class="small">시험 환경입니다. 실제 판매가 아니며 실제 카드 정보를 입력하지 마세요. 현재는 결제창 표시만 시험합니다. 라이선스 발급 연동 전에는 결제를 완료하지 마세요.</p>
+      <button id="test-buy" type="button" disabled>시험 결제창 열기</button>
+      <p id="test-status" class="small" role="status" aria-live="polite">결제 모듈을 불러오는 중입니다.</p>
+    </div>
   </div>
   <section id="pig"><div class="wrap">
     <h2>주요 기능</h2>
@@ -49,5 +61,64 @@
   </div></section>
 </main>
 <footer><div class="wrap"><p><a href="privacy.html">개인정보처리방침</a><a href="support.html">고객지원</a></p><div class="small">© 2026 보석부동산중개 주식회사 · BosukTech. All rights reserved.</div></div></footer>
+
+<script>
+(function () {
+  'use strict';
+  const query = new URLSearchParams(window.location.search);
+  if (query.get('pig_test') !== '1' && !query.has('_ptxn')) return;
+  const panel = document.getElementById('test-checkout');
+  const button = document.getElementById('test-buy');
+  const status = document.getElementById('test-status');
+  panel.hidden = false;
+  const script = document.createElement('script');
+  script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+  script.onload = function () {
+    try {
+      Paddle.Environment.set('sandbox');
+      Paddle.Initialize({
+        token: 'test_2efd4f9e0973477acefc9462f31',
+        checkout: { settings: { displayMode: 'overlay', theme: 'light' } },
+        eventCallback: function (event) {
+          switch (event.name) {
+            case 'checkout.loaded':
+              status.textContent = '시험 결제창이 열렸습니다. 지금은 결제를 완료하지 마세요.';
+              break;
+            case 'checkout.completed':
+              status.textContent = '시험 결제 완료 이벤트를 받았습니다. 라이선스 발급은 확인되지 않았습니다.';
+              break;
+            case 'checkout.closed':
+              status.textContent = '시험 결제창이 닫혔습니다.';
+              break;
+            case 'checkout.error':
+            case 'checkout.payment.error':
+            case 'checkout.payment.failed':
+              status.textContent = '시험 결제 오류가 발생했습니다. 브라우저 콘솔을 확인하세요.';
+              break;
+          }
+        }
+      });
+      button.addEventListener('click', function () {
+        try {
+          Paddle.Checkout.open({
+            items: [{ priceId: 'pri_01m9wpewstpgh1t8ph3fqakgx2', quantity: 1 }],
+            settings: { allowLogout: true }
+          });
+        } catch (error) {
+          status.textContent = '시험 결제창을 열지 못했습니다. 브라우저 콘솔을 확인하세요.';
+        }
+      });
+      button.disabled = false;
+      status.textContent = '시험 결제창을 열 수 있습니다.';
+    } catch (error) {
+      status.textContent = '결제 모듈 초기화에 실패했습니다.';
+    }
+  };
+  script.onerror = function () {
+    status.textContent = '결제 모듈을 불러오지 못했습니다.';
+  };
+  document.head.appendChild(script);
+})();
+</script>
 </body>
 </html>
